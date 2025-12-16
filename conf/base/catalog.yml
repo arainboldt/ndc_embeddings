@@ -1,0 +1,200 @@
+# Kedro Data Catalog
+# Define all datasets used in the pipelines
+
+# ========== FDA NDC Ingestion Pipeline ==========
+
+# Intermediate - paths and parsed data
+fda_ndc_json_path:
+  type: kedro_datasets.text.TextDataset
+  filepath: data/01_raw/fda_ndc_json_path.txt
+
+parsed_fda_ndc_records:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/parsed_fda_ndc_records.parquet
+
+fda_ndc_record_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/fda_ndc_record_count.pkl
+
+# ========== PubChem Ingestion Pipeline ==========
+
+# Unique active ingredients extracted from drugs
+unique_active_ingredients:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/unique_active_ingredients.parquet
+
+# PubChem CID mappings for ingredients
+pubchem_cid_mapping:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/pubchem_cid_mapping.parquet
+
+# Chemical structures and properties from PubChem
+pubchem_compounds:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/pubchem_compounds.parquet
+
+# Count of compounds saved
+pubchem_compound_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/pubchem_compound_count.pkl
+
+# ========== DailyMed SPL Ingestion Pipeline ==========
+
+# Downloaded archive file paths
+dailymed_archive_paths:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/dailymed_archive_paths.pkl
+
+# Extraction directory path
+dailymed_extract_dir:
+  type: kedro_datasets.text.TextDataset
+  filepath: data/02_intermediate/dailymed_extract_dir.txt
+
+# NDC to drug ID mapping for matching
+dailymed_ndc_to_drug_id:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/dailymed_ndc_to_drug_id.pkl
+
+# Parsed indications from SPL files
+parsed_dailymed_indications:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/dailymed_indications.parquet
+
+# Parsed contraindications from SPL files
+parsed_dailymed_contraindications:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/dailymed_contraindications.parquet
+
+# Count of indications saved
+dailymed_indications_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/dailymed_indications_count.pkl
+
+# Count of contraindications saved
+dailymed_contraindications_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/dailymed_contraindications_count.pkl
+
+# ========== Database ==========
+
+# Primary data - SQLite database
+drug_database:
+  type: ndc_embeddings.database.operations.SQLiteDataset
+  filepath: data/03_primary/drug_database.db
+
+# ========== Embedding Pipeline ==========
+
+# Drugs loaded from database for embedding
+drugs_for_embedding:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/drugs_for_embedding.parquet
+
+# Drugs with text representations
+drugs_with_text:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/drugs_with_text.parquet
+
+# Drugs with embeddings
+drugs_with_embeddings:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/drugs_with_embeddings.parquet
+
+# Final embeddings output
+embeddings_jsonl_path:
+  type: kedro_datasets.text.TextDataset
+  filepath: data/08_reporting/embeddings_path.txt
+
+# ========== Molecular Embedding Pipeline ==========
+
+# Compounds with SMILES loaded from database
+compounds_for_embedding:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/compounds_for_embedding.parquet
+
+# Compounds with molecular embeddings
+compounds_with_embeddings:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/compounds_with_embeddings.parquet
+
+# Final molecular embeddings output path
+molecular_embeddings_jsonl_path:
+  type: kedro_datasets.text.TextDataset
+  filepath: data/08_reporting/molecular_embeddings_path.txt
+
+# ========== ChEMBL Ingestion Pipeline ==========
+
+# Drugs and compounds loaded for ChEMBL mapping
+drugs_for_chembl_mapping:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/drugs_for_chembl_mapping.parquet
+
+# ChEMBL ID mapping from RxNorm
+chembl_id_mapping:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_id_mapping.parquet
+
+# ChEMBL compound mapping from direct search
+chembl_compound_mapping:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_compound_mapping.parquet
+
+# ChEMBL mechanisms of action
+chembl_mechanisms:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_mechanisms.parquet
+
+# ChEMBL drug indications
+chembl_indications:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_indications.parquet
+
+# ChEMBL bioactivities (raw)
+chembl_bioactivities_raw:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_bioactivities_raw.parquet
+
+# Unique target IDs extracted from ChEMBL data
+chembl_target_ids:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/chembl_target_ids.pkl
+
+# ChEMBL target information
+chembl_targets:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_targets.parquet
+
+# Bioactivities linked to drugs
+chembl_bioactivities_linked:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_bioactivities_linked.parquet
+
+# Mechanisms linked to drugs
+chembl_mechanisms_linked:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_mechanisms_linked.parquet
+
+# Indications linked to drugs
+chembl_indications_linked:
+  type: kedro_datasets.pandas.ParquetDataset
+  filepath: data/02_intermediate/chembl_indications_linked.parquet
+
+# Count of targets saved
+chembl_targets_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/chembl_targets_count.pkl
+
+# Count of bioactivities saved
+chembl_bioactivities_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/chembl_bioactivities_count.pkl
+
+# Count of mechanisms saved
+chembl_mechanisms_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/chembl_mechanisms_count.pkl
+
+# Count of indications saved (reuses existing indication count dataset)
+chembl_indications_count:
+  type: kedro_datasets.pickle.PickleDataset
+  filepath: data/02_intermediate/chembl_indications_count.pkl
+

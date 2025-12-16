@@ -1,0 +1,43 @@
+# FDA NDC Ingestion Pipeline
+# Downloads, extracts, parses, and loads FDA NDC data into the database
+
+pipeline_name: fda_ndc_ingestion
+tags:
+  - ingestion
+  - fda_ndc
+
+nodes:
+  - name: download_and_extract_fda_ndc
+    func: ndc_embeddings.pipelines.ingestion.sources.fda_ndc.download_and_extract_fda_ndc
+    inputs:
+      - params:fda_ndc.url
+      - params:fda_ndc.zip_path
+      - params:fda_ndc.extract_dir
+    outputs: fda_ndc_json_path
+    tags:
+      - download
+      - extract
+
+  - name: load_and_parse_fda_ndc
+    func: ndc_embeddings.pipelines.ingestion.sources.fda_ndc.load_and_parse_fda_ndc
+    inputs: fda_ndc_json_path
+    outputs: parsed_fda_ndc_records
+    tags:
+      - parse
+
+  - name: log_fda_ndc_stats
+    func: ndc_embeddings.pipelines.ingestion.nodes.log_ingestion_stats
+    inputs: parsed_fda_ndc_records
+    outputs: []
+    tags:
+      - logging
+
+  - name: save_fda_ndc_to_database
+    func: ndc_embeddings.pipelines.ingestion.nodes.save_to_database
+    inputs:
+      - parsed_fda_ndc_records
+      - drug_database
+    outputs: fda_ndc_record_count
+    tags:
+      - database
+

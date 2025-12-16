@@ -1,0 +1,155 @@
+# ChEMBL Ingestion Pipeline
+# Maps NDC codes to ChEMBL IDs and retrieves target data, bioactivity, and mechanisms
+
+pipeline_name: chembl_ingestion
+tags:
+  - ingestion
+  - chembl
+  - bioactivity
+
+nodes:
+  - name: load_drugs_and_compounds_for_mapping
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.load_drugs_and_compounds_for_mapping
+    inputs: drug_database
+    outputs: drugs_for_chembl_mapping
+    tags:
+      - database
+      - load
+
+  - name: map_ndc_to_chembl_via_rxnorm
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.map_ndc_to_chembl_via_rxnorm
+    inputs:
+      - drugs_for_chembl_mapping
+      - params:chembl.rxnorm
+    outputs: chembl_id_mapping
+    tags:
+      - mapping
+      - rxnorm
+
+  - name: search_chembl_by_identifiers
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.search_chembl_by_compound_identifiers
+    inputs:
+      - drugs_for_chembl_mapping
+      - params:chembl
+    outputs: chembl_compound_mapping
+    tags:
+      - mapping
+      - chembl
+
+  - name: query_chembl_mechanisms
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.query_chembl_mechanisms
+    inputs:
+      - chembl_id_mapping
+      - params:chembl
+    outputs: chembl_mechanisms
+    tags:
+      - query
+      - mechanisms
+
+  - name: query_chembl_indications
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.query_chembl_drug_indications
+    inputs:
+      - chembl_id_mapping
+      - params:chembl
+    outputs: chembl_indications
+    tags:
+      - query
+      - indications
+
+  - name: query_chembl_bioactivities
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.query_chembl_bioactivities
+    inputs:
+      - chembl_id_mapping
+      - params:chembl
+    outputs: chembl_bioactivities_raw
+    tags:
+      - query
+      - bioactivity
+
+  - name: extract_target_ids
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.extract_unique_target_ids
+    inputs:
+      - chembl_bioactivities_raw
+      - chembl_mechanisms
+    outputs: chembl_target_ids
+    tags:
+      - extract
+
+  - name: query_chembl_targets
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.query_chembl_targets
+    inputs:
+      - chembl_target_ids
+      - params:chembl
+    outputs: chembl_targets
+    tags:
+      - query
+      - targets
+
+  - name: save_targets_to_database
+    func: ndc_embeddings.pipelines.ingestion.nodes.save_chembl_targets_to_database
+    inputs:
+      - chembl_targets
+      - drug_database
+    outputs: chembl_targets_count
+    tags:
+      - database
+      - save
+
+  - name: link_bioactivities_to_drugs
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.link_bioactivities_to_drugs
+    inputs:
+      - chembl_bioactivities_raw
+      - chembl_id_mapping
+      - drug_database
+    outputs: chembl_bioactivities_linked
+    tags:
+      - linking
+
+  - name: save_bioactivities_to_database
+    func: ndc_embeddings.pipelines.ingestion.nodes.save_bioactivities_to_database
+    inputs:
+      - chembl_bioactivities_linked
+      - drug_database
+    outputs: chembl_bioactivities_count
+    tags:
+      - database
+      - save
+
+  - name: link_mechanisms_to_drugs
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.link_mechanisms_to_drugs
+    inputs:
+      - chembl_mechanisms
+      - chembl_id_mapping
+    outputs: chembl_mechanisms_linked
+    tags:
+      - linking
+
+  - name: save_mechanisms_to_database
+    func: ndc_embeddings.pipelines.ingestion.nodes.save_mechanisms_from_chembl_to_database
+    inputs:
+      - chembl_mechanisms_linked
+      - drug_database
+    outputs: chembl_mechanisms_count
+    tags:
+      - database
+      - save
+
+  - name: link_indications_to_drugs
+    func: ndc_embeddings.pipelines.ingestion.sources.chembl.link_indications_to_drugs
+    inputs:
+      - chembl_indications
+      - chembl_id_mapping
+    outputs: chembl_indications_linked
+    tags:
+      - linking
+
+  - name: save_indications_to_database
+    func: ndc_embeddings.pipelines.ingestion.nodes.save_indications_to_database
+    inputs:
+      - chembl_indications_linked
+      - drug_database
+    outputs: chembl_indications_count
+    tags:
+      - database
+      - save
+

@@ -1,0 +1,36 @@
+# Molecular Embedding Pipeline
+# Generates embeddings from SMILES strings using ChemBERTa or MolBERT
+
+pipeline_name: molecular_embedding
+tags:
+  - embedding
+  - molecular
+  - smiles
+
+nodes:
+  - name: load_compounds_with_smiles
+    func: ndc_embeddings.pipelines.molecular_embedding.nodes.load_compounds_with_smiles
+    inputs: drug_database
+    outputs: compounds_for_embedding
+    tags:
+      - load
+
+  - name: generate_molecular_embeddings
+    func: ndc_embeddings.pipelines.molecular_embedding.nodes.generate_molecular_embeddings
+    inputs:
+      - compounds_for_embedding
+      - params:molecular_embedding
+      - credentials:molecular_embedding
+    outputs: compounds_with_embeddings
+    tags:
+      - embed
+
+  - name: export_molecular_embeddings_to_jsonl
+    func: ndc_embeddings.pipelines.molecular_embedding.nodes.export_molecular_embeddings_to_jsonl
+    inputs:
+      - compounds_with_embeddings
+      - params:molecular_embedding.output_path
+    outputs: molecular_embeddings_jsonl_path
+    tags:
+      - export
+

@@ -1,0 +1,100 @@
+# Global parameters
+
+# FDA NDC data source
+fda_ndc:
+  url: "https://download.open.fda.gov/drug/ndc/drug-ndc-0001-of-0001.json.zip"
+  zip_path: "data/01_raw/drug-ndc-0001-of-0001.json.zip"
+  extract_dir: "data/01_raw/fda_ndc_extracted"
+  batch_size: 1000
+
+# Database configuration
+database:
+  path: "data/03_primary/drug_database.db"
+  echo: false  # Set to true for SQL query logging
+
+# PubChem data source for chemical structures
+pubchem:
+  batch_size: 100
+  rate_limit: 5  # requests per second
+  retry_attempts: 3
+  retry_delay: 1  # seconds
+  timeout: 10
+  user_agent: "ndc-embeddings/0.1.0 (contact@example.com)"
+
+# DailyMed SPL (Structured Product Labeling) data source
+dailymed:
+  # DailyMed SPL bulk download URLs
+  # These are direct download links for human prescription drug labels
+  archive_urls:
+    - "https://dailymed.nlm.nih.gov/dailymed/download-full-data/dm_spl_release_human_rx_part1.zip"
+    - "https://dailymed.nlm.nih.gov/dailymed/download-full-data/dm_spl_release_human_rx_part2.zip"
+    - "https://dailymed.nlm.nih.gov/dailymed/download-full-data/dm_spl_release_human_rx_part3.zip"
+  
+  # Output directories
+  output_dir: "data/01_raw/dailymed"
+  extract_dir: "data/01_raw/dailymed_extracted"
+  
+  # Processing configuration
+  batch_size: 100  # Process XML files in batches
+  keep_raw_xml: false  # Whether to keep XML files after parsing (saves disk space)
+  raw_xml_archive_dir: "data/01_raw/dailymed_archive"  # If keeping, compress to this dir
+  max_files: null  # Limit number of files to process (null = all, useful for testing)
+  
+  # LOINC codes for sections to extract
+  sections:
+    indications: "34067-9"  # Indications and Usage
+    contraindications: "34070-3"  # Contraindications
+    warnings: "34072-9"  # Warnings and Precautions
+    adverse_reactions: "34084-4"  # Adverse Reactions
+  
+  # Matching configuration
+  match_by: "ndc"  # Match drugs by NDC code
+  ndc_format_normalize: true  # Normalize NDC formats (remove hyphens for matching)
+
+# Text embedding configuration
+embedding:
+  provider: "mock"  # Options: gemini, grok, openai, mock (for testing)
+  model: "text-embedding-004"  # Model name (provider-specific)
+  api_key: null  # Set in conf/local/credentials.yml
+  batch_size: 100
+  output_format: "jsonl"
+  output_path: "data/08_reporting/embeddings.jsonl"
+
+# Molecular embedding configuration
+molecular_embedding:
+  provider: "mock"  # Options: chemberta, molbert, mock
+  model_name: "seyonec/ChemBERTa-zinc-base-v1"  # Hugging Face model ID
+  batch_size: 32
+  device: "cpu"  # Options: cpu, cuda, mps
+  output_path: "data/08_reporting/molecular_embeddings.jsonl"
+
+# ChEMBL data source for target data and bioactivity
+chembl:
+  # RxNorm API configuration
+  rxnorm:
+    base_url: "https://rxnav.nlm.nih.gov/REST/"
+    rate_limit: 20  # requests per second
+    timeout: 10
+    retry_attempts: 3
+    retry_delay: 1
+  
+  # ChEMBL API configuration
+  api_base_url: "https://www.ebi.ac.uk/chembl/api/data"
+  rate_limit: 10  # requests per second
+  timeout: 30
+  retry_attempts: 3
+  batch_size: 50
+  
+  # Filtering options
+  target_organism: "Homo sapiens"  # Only human targets
+  min_pchembl_value: null  # Minimum pChEMBL value (null = no filter)
+  activity_types:  # Activity types to include
+    - IC50
+    - EC50
+    - Ki
+    - Kd
+  
+  # Processing limits (for testing)
+  max_drugs_to_process: null  # null = all, set to number for testing
+  max_activities_per_drug: 100  # Limit bioactivities per drug
+

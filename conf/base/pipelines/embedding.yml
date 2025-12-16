@@ -1,0 +1,48 @@
+# Embedding Generation Pipeline
+# Loads drugs from database, creates text representations, generates embeddings, and outputs to JSONL
+
+pipeline_name: embedding
+tags:
+  - embedding
+  - output
+
+nodes:
+  - name: load_drugs_from_database
+    func: ndc_embeddings.pipelines.embedding.nodes.load_drugs_from_database
+    inputs: drug_database
+    outputs: drugs_for_embedding
+    tags:
+      - load
+
+  - name: create_text_representations
+    func: ndc_embeddings.pipelines.embedding.nodes.create_drug_text_for_embedding
+    inputs: drugs_for_embedding
+    outputs: drugs_with_text
+    tags:
+      - preprocess
+
+  - name: generate_embeddings
+    func: ndc_embeddings.pipelines.embedding.nodes.generate_embeddings
+    inputs:
+      - drugs_with_text
+      - params:embedding
+    outputs: drugs_with_embeddings
+    tags:
+      - embed
+
+  - name: log_embedding_statistics
+    func: ndc_embeddings.pipelines.embedding.nodes.log_embedding_stats
+    inputs: drugs_with_embeddings
+    outputs: []
+    tags:
+      - logging
+
+  - name: save_embeddings_to_jsonl
+    func: ndc_embeddings.pipelines.embedding.nodes.save_embeddings_to_jsonl
+    inputs:
+      - drugs_with_embeddings
+      - params:embedding.output_path
+    outputs: embeddings_jsonl_path
+    tags:
+      - save
+

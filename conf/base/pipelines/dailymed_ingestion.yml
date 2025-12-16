@@ -1,0 +1,91 @@
+# DailyMed SPL Ingestion Pipeline
+# Downloads DailyMed Structured Product Labeling files, parses XML sections,
+# and populates indications and contraindications tables
+
+pipeline_name: dailymed_ingestion
+tags:
+  - ingestion
+  - dailymed
+  - spl
+
+nodes:
+  - name: download_dailymed_archives
+    func: ndc_embeddings.pipelines.ingestion.sources.dailymed.download_dailymed_archives
+    inputs:
+      - params:dailymed.archive_urls
+      - params:dailymed.output_dir
+    outputs: dailymed_archive_paths
+    tags:
+      - download
+
+  - name: extract_dailymed_archives
+    func: ndc_embeddings.pipelines.ingestion.sources.dailymed.extract_dailymed_archives
+    inputs:
+      - dailymed_archive_paths
+      - params:dailymed.extract_dir
+    outputs: dailymed_extract_dir
+    tags:
+      - extract
+
+  - name: load_ndc_drugs_for_matching
+    func: ndc_embeddings.pipelines.ingestion.sources.dailymed.load_ndc_drugs_from_database
+    inputs: drug_database
+    outputs: dailymed_ndc_to_drug_id
+    tags:
+      - database
+      - matching
+
+  - name: parse_dailymed_xml_files
+    func: ndc_embeddings.pipelines.ingestion.sources.dailymed.parse_dailymed_xml_files
+    inputs:
+      - dailymed_extract_dir
+      - dailymed_ndc_to_drug_id
+      - params:dailymed
+    outputs:
+      - parsed_dailymed_indications
+      - parsed_dailymed_contraindications
+    tags:
+      - parse
+
+  - name: log_dailymed_indications_stats
+    func: ndc_embeddings.pipelines.ingestion.nodes.log_ingestion_stats
+    inputs: parsed_dailymed_indications
+    outputs: []
+    tags:
+      - logging
+
+  - name: log_dailymed_contraindications_stats
+    func: ndc_embeddings.pipelines.ingestion.nodes.log_ingestion_stats
+    inputs: parsed_dailymed_contraindications
+    outputs: []
+    tags:
+      - logging
+
+  - name: save_indications_to_database
+    func: ndc_embeddings.pipelines.ingestion.nodes.save_indications_to_database
+    inputs:
+      - parsed_dailymed_indications
+      - drug_database
+    outputs: dailymed_indications_count
+    tags:
+      - database
+
+  - name: save_contraindications_to_database
+    func: ndc_embeddings.pipelines.ingestion.nodes.save_contraindications_to_database
+    inputs:
+      - parsed_dailymed_contraindications
+      - drug_database
+    outputs: dailymed_contraindications_count
+    tags:
+      - database
+
+  - name: cleanup_raw_xml
+    func: ndc_embeddings.pipelines.ingestion.sources.dailymed.cleanup_raw_xml_files
+    inputs:
+      - dailymed_extract_dir
+      - params:dailymed.keep_raw_xml
+      - params:dailymed.raw_xml_archive_dir
+    outputs: []
+    tags:
+      - cleanup
+

@@ -1,0 +1,44 @@
+# PubChem Ingestion Pipeline
+# Fetches SMILES and chemical structures for active ingredients from PubChem
+
+pipeline_name: pubchem_ingestion
+tags:
+  - ingestion
+  - pubchem
+  - chemical_structures
+
+nodes:
+  - name: extract_unique_active_ingredients
+    func: ndc_embeddings.pipelines.ingestion.sources.pubchem.extract_unique_active_ingredients
+    inputs: drug_database
+    outputs: unique_active_ingredients
+    tags:
+      - extract
+
+  - name: lookup_pubchem_cids
+    func: ndc_embeddings.pipelines.ingestion.sources.pubchem.lookup_pubchem_cids
+    inputs:
+      - unique_active_ingredients
+      - params:pubchem
+    outputs: pubchem_cid_mapping
+    tags:
+      - lookup
+
+  - name: fetch_chemical_structures
+    func: ndc_embeddings.pipelines.ingestion.sources.pubchem.fetch_chemical_structures
+    inputs:
+      - pubchem_cid_mapping
+      - params:pubchem
+    outputs: pubchem_compounds
+    tags:
+      - fetch
+
+  - name: save_active_compounds_to_database
+    func: ndc_embeddings.pipelines.ingestion.sources.pubchem.save_active_compounds_to_database
+    inputs:
+      - pubchem_compounds
+      - drug_database
+    outputs: pubchem_compound_count
+    tags:
+      - database
+
